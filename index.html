@@ -1,66 +1,99 @@
 <!DOCTYPE html>
-<html>
+<html lang="en">
 <head>
-  <title>PG AI</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <style>
-    body {
-      background: #111;
-      color: white;
-      font-family: Arial;
-      text-align: center;
-      padding: 30px 15px;
-    }
-    h1 { color: #00d4ff; }
-    input {
-      padding: 14px;
-      width: 85%;
-      border-radius: 10px;
-      border: none;
-    }
-    button {
-      padding: 13px 25px;
-      margin-top: 12px;
-      background: #00d4ff;
-      border: none;
-      border-radius: 10px;
-      font-weight: bold;
-    }
-    #answer {
-      margin-top: 25px;
-      padding: 15px;
-      background: #222;
-      border-radius: 10px;
-    }
-  </style>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PG AI</title>
+<style>
+body {
+  margin: 0;
+  font-family: Arial, sans-serif;
+  background: #10121a;
+  color: white;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+}
+.container {
+  width: 90%;
+  max-width: 600px;
+  text-align: center;
+}
+h1 { color: #8b9cff; }
+#chat {
+  background: #1d2130;
+  padding: 15px;
+  border-radius: 12px;
+  min-height: 180px;
+  text-align: left;
+  margin: 20px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+input {
+  width: 68%;
+  padding: 13px;
+  border: 0;
+  border-radius: 8px;
+  font-size: 16px;
+}
+button {
+  padding: 13px 18px;
+  border: 0;
+  border-radius: 8px;
+  background: #6578ff;
+  color: white;
+  cursor: pointer;
+}
+button:disabled { opacity: .5; }
+</style>
 </head>
 <body>
-
+<div class="container">
   <h1>Welcome to PG AI</h1>
   <p>Your AI Assistant</p>
 
-  <input id="question" placeholder="Ask anything...">
-  <br>
-  <button onclick="askAI()">Send</button>
+  <div id="chat">Welcome to PG AI!</div>
 
-  <div id="answer">Welcome to PG AI!</div>
+  <input id="message" placeholder="Ask anything..." />
+  <button id="send" onclick="sendMessage()">Send</button>
+</div>
 
-  <script>
-    function askAI() {
-      const q = document.getElementById("question").value;
-      const answer = document.getElementById("answer");
+<script>
+async function sendMessage() {
+  const input = document.getElementById("message");
+  const chat = document.getElementById("chat");
+  const button = document.getElementById("send");
+  const message = input.value.trim();
 
-      if (!q.trim()) {
-        answer.innerText = "Please enter a question.";
-        return;
-      }
+  if (!message) return;
 
-      answer.innerText =
-        "Your question: " + q +
-        "\n\nAI API will be connected in the next step.";
+  chat.textContent = "You: " + message + "\n\nPG AI is thinking...";
+  button.disabled = true;
+
+  try {
+    const response = await fetch("/api/chat", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ message })
+    });
+
+    const data = await response.json();
+
+    if (!response.ok) {
+      throw new Error(data.error || "Request failed");
     }
-  </script>
 
+    chat.textContent = "You: " + message + "\n\nPG AI: " + data.answer;
+  } catch (error) {
+    chat.textContent = "Error: " + error.message;
+  } finally {
+    button.disabled = false;
+    input.value = "";
+  }
+}
+</script>
 </body>
 </html>
 
