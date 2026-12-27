@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html>
+<head>
+  <title>PG AI</title>
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <style>
+    body {
+      background: #111;
+      color: white;
+      font-family: Arial;
+      text-align: center;
+      padding: 30px 15px;
+    }
+    h1 { color: #00d4ff; }
+    input {
+      padding: 14px;
+      width: 85%;
+      border-radius: 10px;
+      border: none;
+    }
+    button {
+      padding: 13px 25px;
+      margin-top: 12px;
+      background: #00d4ff;
+      border: none;
+      border-radius: 10px;
+      font-weight: bold;
+    }
+    #answer {
+      margin-top: 25px;
+      padding: 15px;
+      background: #222;
+      border-radius: 10px;
+    }
+  </style>
+</head>
+<body>
+
+  <h1>Welcome to PG AI</h1>
+  <p>Your AI Assistant</p>
+
+  <input id="question" placeholder="Ask anything...">
+  <br>
+  <button onclick="askAI()">Send</button>
+
+  <div id="answer">Welcome to PG AI!</div>
+
+  <script>
+    function askAI() {
+      const q = document.getElementById("question").value;
+      const answer = document.getElementById("answer");
+
+      if (!q.trim()) {
+        answer.innerText = "Please enter a question.";
+        return;
+      }
+
+      answer.innerText =
+        "Your question: " + q +
+        "\n\nAI API will be connected in the next step.";
+    }
+  </script>
+
+</body>
+</html>
+
+HTML
