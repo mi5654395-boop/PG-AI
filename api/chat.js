@@ -1,23 +1,29 @@
 export default async function handler(req, res) {
   if (req.method !== "POST") {
-    return res.status(405).json({ error: "Method not allowed" });
+    return res.status(405).json({
+      error: "Method not allowed"
+    });
   }
 
   try {
     const { message } = req.body || {};
 
     if (!message || typeof message !== "string") {
-      return res.status(400).json({ error: "Message required" });
+      return res.status(400).json({
+        error: "Message required"
+      });
     }
 
     const apiKey = process.env.GEMINI_API_KEY;
 
     if (!apiKey) {
-      return res.status(500).json({ error: "API key not configured" });
+      return res.status(500).json({
+        error: "API key not configured"
+      });
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
         headers: {
@@ -45,11 +51,19 @@ export default async function handler(req, res) {
     const answer =
       data.candidates?.[0]?.content?.parts
         ?.map(part => part.text || "")
-        .join("") || "No answer received";
+        .join("") || "";
+
+    if (!answer) {
+      return res.status(502).json({
+        error: "No answer received"
+      });
+    }
 
     return res.status(200).json({ answer });
 
   } catch (error) {
-    return res.status(500).json({ error: "Server error" });
+    return res.status(500).json({
+      error: "Server error"
+    });
   }
 }
