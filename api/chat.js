@@ -23,7 +23,7 @@ module.exports = async (req, res) => {
     }
 
     const response = await fetch(
-      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent",
+      "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
         headers: {
@@ -42,8 +42,11 @@ module.exports = async (req, res) => {
     const data = await response.json();
 
     if (!response.ok) {
+      console.error("Gemini API Error:", data);
+
       return res.status(response.status).json({
-        error: data.error?.message || "Gemini API request failed."
+        error: data.error?.message ||
+          "Gemini API request failed."
       });
     }
 
@@ -57,9 +60,13 @@ module.exports = async (req, res) => {
       });
     }
 
-    return res.status(200).json({ answer });
+    return res.status(200).json({
+      answer: answer
+    });
 
   } catch (error) {
+    console.error("Server Error:", error);
+
     return res.status(500).json({
       error: "Server error: " + error.message
     });
