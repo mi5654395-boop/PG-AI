@@ -223,8 +223,8 @@ async function sendMessage(){
    return;
   }
 
-  addMessage(data.reply||data.text||"No response received.","bot");
-
+  
+addMessage(data.answer || "No response received.", "bot");
  }catch(error){
   loading.remove();
   addMessage("Error: Please try again.","bot");
