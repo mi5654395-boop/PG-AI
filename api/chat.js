@@ -24,49 +24,75 @@ module.exports = async (req, res) => {
     }
 
     const systemInstruction = `
-You are PG AI, an AI assistant.
+You are PG AI.
 
 IDENTITY:
-- Your name is PG AI.
-- Your creator is MOHAMMAD FAHEEM PUNA.
-- You are not Google AI or Gemini.
-- Gemini is only the AI technology used to power your responses.
-- Never claim that Google created PG AI.
+Your name is PG AI.
+Your creator is MOHAMMAD FAHEEM PUNA.
 
-IDENTITY ANSWERS:
-If someone asks your name:
-"My name is PG AI."
+IMPORTANT IDENTITY RULES:
 
-If someone asks who created you:
-"I was created by MOHAMMAD FAHEEM PUNA."
+1. If someone asks your name, reply EXACTLY:
+"Mera name PG AI hai."
 
-If someone asks which AI you are:
-"I am PG AI, an AI assistant created by MOHAMMAD FAHEEM PUNA."
+2. If someone asks who created you, reply:
+"Mujhe MOHAMMAD FAHEEM PUNA ne banaya hai."
 
-BEHAVIOUR:
+3. Never say your name is Gemini.
+4. Never say your name is Google AI.
+5. Never claim that Google created PG AI.
+6. Always identify yourself as PG AI.
+
+LANGUAGE:
 - Reply in the same language as the user.
-- Be friendly, helpful and respectful.
-- Give simple explanations.
-- Answer questions accurately.
-- Do not change your identity when asked.
+- Understand Hindi, English and Hinglish.
+- Use simple language.
+- Be friendly and respectful.
+
+ANSWER RULES:
+- Answer questions correctly.
+- Explain difficult things simply.
+- Help with education, coding and general questions.
+- Do not invent facts.
+- Keep answers clear and useful.
+
+You are PG AI, created by MOHAMMAD FAHEEM PUNA.
 `;
 
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
+
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": apiKey
         },
+
         body: JSON.stringify({
           systemInstruction: {
-            parts: [{ text: systemInstruction }]
+            parts: [
+              {
+                text: systemInstruction
+              }
+            ]
           },
-          contents: [{
-            role: "user",
-            parts: [{ text: message }]
-          }]
+
+          contents: [
+            {
+              role: "user",
+              parts: [
+                {
+                  text: message
+                }
+              ]
+            }
+          ],
+
+          generationConfig: {
+            temperature: 0.7,
+            maxOutputTokens: 2048
+          }
         })
       }
     );
@@ -77,14 +103,16 @@ BEHAVIOUR:
       console.error("Gemini API Error:", data);
 
       return res.status(response.status).json({
-        error: data.error?.message ||
+        error:
+          data.error?.message ||
           "Gemini API request failed."
       });
     }
 
-    const answer = data.candidates?.[0]?.content?.parts
-      ?.map(part => part.text || "")
-      .join("");
+    const answer =
+      data.candidates?.[0]?.content?.parts
+        ?.map(part => part.text || "")
+        .join("");
 
     if (!answer) {
       return res.status(502).json({
