@@ -1,3 +1,4 @@
+
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -54,12 +55,46 @@ Do not invent facts.
 You are PG AI, created by MOHAMMAD FAHEEM PUNA.
 `;
 
-    // Detect requests that actually ask for an image
-    const imageRequest =
-      /(?:make|create|generate|draw|show|give|design)\s+(?:me\s+)?(?:an?\s+)?(?:image|photo|picture|drawing|illustration|wallpaper|logo|poster|visual|design)|(?:image|photo|picture|drawing|wallpaper|logo|poster)\s+(?:of|for)|(?:bana(?:o|iye|kar|do)?|dikha(?:o|iye|na)?|nikal(?:o|na)?|taiyar\s+karo|bana\s+kar)\s*(?:do|de|dikhao)?|(?:फोटो|तस्वीर|चित्र|इमेज|लोगो|पोस्टर).*(?:बनाओ|बना दो|दिखाओ|निकालो)|(?:बनाओ|बना दो|दिखाओ|निकालो).*(?:फोटो|तस्वीर|चित्र|इमेज|लोगो|पोस्टर)/i.test(message);
+    // Better image request detection
+    const hasImageWord =
+      /\b(image|images|photo|photos|picture|pictures|drawing|illustration|wallpaper|logo|poster|design)\b|इमेज|फोटो|तस्वीर|चित्र|लोगो|पोस्टर/i.test(message);
 
+    const hasImageAction =
+      /\b(generate|create|make|draw|design|show|give|produce)\b|\b(banao|bana|banaao|banado|dikhao|nikalo|taiyar|tayyar)\b|बनाओ|बना दो|दिखाओ|निकालो|तैयार करो/i.test(message);
+
+    const imageRequest =
+      (hasImageWord && hasImageAction) ||
+      /\b(generate|create|make|draw)\b.{0,60}\b(image|photo|picture|design|logo|poster)\b/i.test(message) ||
+      /\b(image|photo|picture|design|logo|poster)\b.{0,60}\b(generate|create|make|draw)\b/i.test(message);
+
+    // Helper: retry temporary API errors
+    const wait = ms =>
+      new Promise(resolve => setTimeout(resolve, ms));
+
+    const fetchWithRetry = async (url, options) => {
+      let response;
+
+      for (let attempt = 0; attempt < 3; attempt++) {
+        response = await fetch(url, options);
+
+        if (
+          response.ok ||
+          ![429, 500, 502, 503, 504].includes(response.status)
+        ) {
+          return response;
+        }
+
+        if (attempt < 2) {
+          await wait(1000 * (attempt + 1));
+        }
+      }
+
+      return response;
+    };
+
+    // IMAGE GENERATION
     if (imageRequest) {
-      const response = await fetch(
+      const response = await fetchWithRetry(
         "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
         {
           method: "POST",
@@ -75,8 +110,8 @@ You are PG AI, created by MOHAMMAD FAHEEM PUNA.
               role: "user",
               parts: [{
                 text:
-                  "You are PG AI's image creator. Generate an actual image, not only a description. Follow this request: " +
-                  message
+                  "Generate an actual image. Do not only describe it. " +
+                  "Follow this image request: " + message
               }]
             }],
             generationConfig: {
@@ -90,10 +125,11 @@ You are PG AI, created by MOHAMMAD FAHEEM PUNA.
 
       if (!response.ok) {
         console.error("Image API Error:", imageData);
+
         return res.status(response.status).json({
           error:
             imageData.error?.message ||
-            "PG AI could not generate the image."
+            "PG AI image generation failed. Please try again later."
         });
       }
 
@@ -113,7 +149,7 @@ You are PG AI, created by MOHAMMAD FAHEEM PUNA.
         return res.status(502).json({
           error:
             imageText ||
-            "No image was returned. Please try another prompt."
+            "The image model did not return an image. Please try again."
         });
       }
 
@@ -123,13 +159,13 @@ You are PG AI, created by MOHAMMAD FAHEEM PUNA.
           "Here is your image, created by PG AI!",
         imageData:
           "data:" +
-          imagePart.inlineData.mimeType +
+          (imagePart.inlineData.mimeType || "image/png") +
           ";base64," +
           imagePart.inlineData.data
       });
     }
 
-    // NORMAL TEXT CHAT
+    // NORMAL TEXT CHAT - kept same
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
@@ -162,6 +198,7 @@ You are PG AI, created by MOHAMMAD FAHEEM PUNA.
 
     if (!response.ok) {
       console.error("Gemini API Error:", data);
+
       return res.status(response.status).json({
         error:
           data.error?.message ||
