@@ -3,13 +3,10 @@
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
 <title>PG AI</title>
-
 <meta name="theme-color" content="#10121a">
 <meta name="description" content="PG AI - Your Personal AI Assistant">
 
-<!-- PG AI APP ICON -->
 <link rel="manifest" href="/manifest.json">
 <link rel="icon" type="image/png" sizes="192x192" href="/pg-ai-icon-192.png">
 <link rel="apple-touch-icon" href="/pg-ai-icon-192.png">
@@ -148,6 +145,15 @@ h1 {
   padding-left: 12px;
 }
 
+.generated-image {
+  display: block;
+  width: 100%;
+  max-width: 500px;
+  height: auto;
+  border-radius: 12px;
+  margin-top: 12px;
+}
+
 .input-area {
   display: flex;
   align-items: center;
@@ -177,9 +183,7 @@ h1 {
   min-width: 48px;
 }
 
-.mic-btn.listening {
-  background: #d93636;
-}
+.mic-btn.listening { background: #d93636; }
 
 .sidebar-footer {
   margin-top: 30px;
@@ -205,52 +209,50 @@ h1 {
 <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
 
 <aside class="sidebar" id="sidebar">
+  <button class="close-btn" onclick="closeSidebar()">✕</button>
 
-<button class="close-btn" onclick="closeSidebar()">✕</button>
+  <h2>🤖 PG AI</h2>
 
-<h2>🤖 PG AI</h2>
+  <button onclick="newChat()">＋ New Chat</button>
+  <button onclick="deleteChat()">🗑️ Delete Chat</button>
+  <button onclick="createImage()">🖼️ Create Image</button>
+  <button onclick="showHistory()">💬 Chat History</button>
+  <button onclick="showSettings()">⚙️ Settings</button>
+  <button onclick="showAbout()">ℹ️ About PG AI</button>
 
-<button onclick="newChat()">＋ New Chat</button>
-<button onclick="deleteChat()">🗑️ Delete Chat</button>
-<button onclick="createImage()">🖼️ Create Image</button>
-<button onclick="showHistory()">💬 Chat History</button>
-<button onclick="showSettings()">⚙️ Settings</button>
-<button onclick="showAbout()">ℹ️ About PG AI</button>
-
-<div class="sidebar-footer">
-PG AI<br>
-Created by<br>
-MOHAMMAD FAHEEM PUNA
-</div>
-
+  <div class="sidebar-footer">
+    PG AI<br>
+    Created by<br>
+    MOHAMMAD FAHEEM PUNA
+  </div>
 </aside>
 
 <div class="container">
 
-<h1>Welcome to PG AI</h1>
-<p class="subtitle">Your AI Assistant</p>
+  <h1>Welcome to PG AI</h1>
+  <p class="subtitle">Your AI Assistant</p>
 
-<div id="chat">
-<div class="message assistant">
-Welcome to PG AI! Ask me anything.
-</div>
-</div>
+  <div id="chat">
+    <div class="message assistant">
+      Welcome to PG AI! Ask me anything.
+    </div>
+  </div>
 
-<div class="voice-status" id="voiceStatus"></div>
+  <div class="voice-status" id="voiceStatus"></div>
 
 </div>
 
 <div class="input-area">
 
-<button id="mic" class="mic-btn" onclick="startMic()">🎤</button>
+  <button id="mic" class="mic-btn" onclick="startMic()">🎤</button>
 
-<input
-id="message"
-type="text"
-placeholder="Ask anything..."
->
+  <input
+    id="message"
+    type="text"
+    placeholder="Ask anything..."
+  >
 
-<button id="send" onclick="sendMessage(false)">Send</button>
+  <button id="send" onclick="sendMessage(false)">Send</button>
 
 </div>
 
@@ -306,7 +308,8 @@ function deleteChat() {
 
 function createImage() {
   closeSidebar();
-  alert("PG AI Image Creator will be added in a future upgrade.");
+  input.value = "Ek stylish shirt design ki photo banao.";
+  input.focus();
 }
 
 function showHistory() {
@@ -419,10 +422,9 @@ function renderMarkdown(text) {
   return html;
 }
 
-// PG AI voice output
+// Voice output
 
 function speakAnswer(text) {
-
   if (!("speechSynthesis" in window)) {
     voiceStatus.textContent = "Voice output is not supported.";
     return;
@@ -463,10 +465,9 @@ function stopSpeaking() {
   }
 }
 
-// Microphone voice input
+// Microphone
 
 function startMic() {
-
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
@@ -484,7 +485,6 @@ function startMic() {
   stopSpeaking();
 
   recognition = new SpeechRecognition();
-
   recognition.lang = "hi-IN";
   recognition.continuous = false;
   recognition.interimResults = false;
@@ -496,13 +496,8 @@ function startMic() {
   };
 
   recognition.onresult = event => {
-
-    const spokenText = event.results[0][0].transcript;
-
-    input.value = spokenText;
-
+    input.value = event.results[0][0].transcript;
     voiceStatus.textContent = "Sending your voice message...";
-
     sendMessage(true);
   };
 
@@ -522,10 +517,9 @@ function startMic() {
   }
 }
 
-// Send message to PG AI
+// Send messages and display generated images
 
 async function sendMessage(fromVoice = false) {
-
   const message = input.value.trim();
 
   if (!message || sendButton.disabled) return;
@@ -546,7 +540,6 @@ async function sendMessage(fromVoice = false) {
   sendButton.disabled = true;
 
   try {
-
     const response = await fetch("/api/chat", {
       method: "POST",
       headers: {
@@ -565,20 +558,28 @@ async function sendMessage(fromVoice = false) {
 
     answerDiv.innerHTML = renderMarkdown(answer);
 
+    if (data.imageData) {
+      const img = document.createElement("img");
+
+      img.src = data.imageData;
+      img.alt = "Image generated by PG AI";
+      img.className = "generated-image";
+      img.loading = "lazy";
+
+      answerDiv.appendChild(img);
+    }
+
     if (shouldSpeak) {
       speakAnswer(answer);
     }
 
   } catch (error) {
-
     answerDiv.textContent = "Error: " + error.message;
     voiceStatus.textContent = "Message could not be sent.";
 
   } finally {
-
     sendButton.disabled = false;
     input.focus();
-
   }
 }
 
@@ -599,7 +600,6 @@ document.addEventListener("touchstart", event => {
 }, { passive: true });
 
 document.addEventListener("touchend", event => {
-
   const endX = event.changedTouches[0].clientX;
   const diff = endX - touchStartX;
 
@@ -610,7 +610,6 @@ document.addEventListener("touchend", event => {
   if (diff < -90) {
     closeSidebar();
   }
-
 }, { passive: true });
 
 </script>
@@ -618,3 +617,4 @@ document.addEventListener("touchend", event => {
 </body>
 </html>
 
+HTML
