@@ -5,11 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
 
 <title>PG AI</title>
-
-<link rel="manifest" href="/manifest.json">
-<link rel="icon" type="image/png" href="/icon-192.png">
-<link rel="apple-touch-icon" href="/icon-192.png">
-<meta name="theme-color" content="#000000">
+<meta name="theme-color" content="#10121a">
 
 <style>
 * {
@@ -21,32 +17,91 @@ body {
   font-family: Arial, sans-serif;
   background: #10121a;
   color: white;
-  min-height: 100vh;
+}
+
+.menu-btn {
+  position: fixed;
+  top: 13px;
+  left: 13px;
+  z-index: 5;
+  background: #25283a;
+  font-size: 22px;
+  padding: 10px 15px;
+}
+
+.sidebar {
+  position: fixed;
+  top: 0;
+  left: -280px;
+  width: 270px;
+  height: 100vh;
+  background: #191b27;
+  padding: 20px;
+  z-index: 10;
+  transition: left .3s ease;
+  overflow-y: auto;
+}
+
+.sidebar.open {
+  left: 0;
+}
+
+.sidebar h2 {
+  color: #8b9cff;
+  margin: 10px 0 25px;
+}
+
+.sidebar button {
+  display: block;
+  width: 100%;
+  text-align: left;
+  margin: 10px 0;
+  background: #292c3d;
+}
+
+.sidebar button:hover {
+  background: #414765;
+}
+
+.close-btn {
+  float: right;
+  width: auto !important;
+}
+
+.overlay {
+  display: none;
+  position: fixed;
+  inset: 0;
+  background: rgba(0,0,0,.6);
+  z-index: 9;
+}
+
+.overlay.show {
+  display: block;
 }
 
 .container {
   width: 92%;
   max-width: 700px;
   margin: auto;
-  padding: 25px 0;
+  padding: 65px 0 20px;
 }
 
 h1 {
   text-align: center;
   color: #8b9cff;
-  font-size: 38px;
+  font-size: 35px;
 }
 
 .subtitle {
   text-align: center;
-  font-size: 20px;
   color: #ddd;
   margin-bottom: 30px;
 }
 
 #chat {
   min-height: 200px;
-  margin-bottom: 15px;
+  padding-bottom: 80px;
 }
 
 .message {
@@ -70,26 +125,6 @@ h1 {
 .message h3 {
   color: #a8b5ff;
   text-align: left;
-  margin: 12px 0;
-}
-
-.message h1 { font-size: 25px; }
-.message h2 { font-size: 22px; }
-.message h3 { font-size: 19px; }
-
-.message p {
-  margin: 10px 0;
-}
-
-.message ul,
-.message ol {
-  padding-left: 25px;
-}
-
-.message code {
-  background: #35364a;
-  padding: 3px 6px;
-  border-radius: 5px;
 }
 
 .message pre {
@@ -99,25 +134,26 @@ h1 {
   overflow-x: auto;
 }
 
-.message blockquote {
-  border-left: 4px solid #8295ff;
-  margin-left: 0;
-  padding-left: 12px;
-  color: #ccc;
+.message code {
+  background: #35364a;
+  padding: 3px 6px;
+  border-radius: 5px;
 }
 
-.message hr {
-  border: 0;
-  border-top: 1px solid #555;
+.message blockquote {
+  border-left: 4px solid #8295ff;
+  padding-left: 12px;
 }
 
 .input-area {
   display: flex;
   gap: 8px;
-  position: sticky;
+  position: fixed;
   bottom: 0;
+  left: 0;
+  width: 100%;
   background: #10121a;
-  padding: 10px 0;
+  padding: 12px;
 }
 
 input {
@@ -135,17 +171,55 @@ button {
   border-radius: 8px;
   background: #6578ff;
   color: white;
-  font-size: 16px;
+  font-size: 15px;
   cursor: pointer;
 }
 
 button:disabled {
-  opacity: 0.5;
+  opacity: .5;
 }
+
+.sidebar-footer {
+  margin-top: 30px;
+  color: #999;
+  font-size: 13px;
+  line-height: 1.7;
+}
+
 </style>
 </head>
 
 <body>
+
+<button class="menu-btn" onclick="openSidebar()">☰</button>
+
+<div class="overlay" id="overlay" onclick="closeSidebar()"></div>
+
+<aside class="sidebar" id="sidebar">
+
+<button class="close-btn" onclick="closeSidebar()">✕</button>
+
+<h2>🤖 PG AI</h2>
+
+<button onclick="newChat()">＋ New Chat</button>
+
+<button onclick="deleteChat()">🗑️ Delete Chat</button>
+
+<button onclick="createImage()">🖼️ Create Image</button>
+
+<button onclick="showHistory()">💬 Chat History</button>
+
+<button onclick="showSettings()">⚙️ Settings</button>
+
+<button onclick="showAbout()">ℹ️ About PG AI</button>
+
+<div class="sidebar-footer">
+  PG AI<br>
+  Created by<br>
+  MOHAMMAD FAHEEM PUNA
+</div>
+
+</aside>
 
 <div class="container">
 
@@ -158,29 +232,85 @@ button:disabled {
   </div>
 </div>
 
-<div class="input-area">
-  <input
-    id="message"
-    type="text"
-    placeholder="Ask anything..."
-  >
-  <button id="send" onclick="sendMessage()">Send</button>
 </div>
 
+<div class="input-area">
+<input id="message" type="text" placeholder="Ask anything...">
+<button id="send" onclick="sendMessage()">Send</button>
 </div>
 
 <script>
 
+const chat = document.getElementById("chat");
+
+function openSidebar() {
+  document.getElementById("sidebar").classList.add("open");
+  document.getElementById("overlay").classList.add("show");
+}
+
+function closeSidebar() {
+  document.getElementById("sidebar").classList.remove("open");
+  document.getElementById("overlay").classList.remove("show");
+}
+
+function newChat() {
+  if (!confirm("Start a new chat?")) return;
+
+  chat.innerHTML = `
+    <div class="message assistant">
+      Welcome to PG AI! Ask me anything.
+    </div>
+  `;
+
+  closeSidebar();
+  document.getElementById("message").focus();
+}
+
+function deleteChat() {
+  if (!confirm("Delete all messages in this chat?")) return;
+
+  chat.innerHTML = `
+    <div class="message assistant">
+      Chat deleted. Welcome back to PG AI!
+    </div>
+  `;
+
+  closeSidebar();
+}
+
+function createImage() {
+  closeSidebar();
+  alert("PG AI Image Creator interface will be added in the next upgrade.");
+}
+
+function showHistory() {
+  closeSidebar();
+  alert("Chat History feature will be added in the next upgrade.");
+}
+
+function showSettings() {
+  closeSidebar();
+  alert("PG AI Settings will be added in the next upgrade.");
+}
+
+function showAbout() {
+  closeSidebar();
+
+  alert(
+    "PG AI\n\n" +
+    "Your AI Assistant\n\n" +
+    "Created by: MOHAMMAD FAHEEM PUNA"
+  );
+}
+
 function escapeHTML(text) {
-  return text.replace(/[&<>"']/g, function(char) {
-    return {
-      "&": "&amp;",
-      "<": "&lt;",
-      ">": "&gt;",
-      '"': "&quot;",
-      "'": "&#39;"
-    }[char];
-  });
+  return text.replace(/[&<>"']/g, char => ({
+    "&": "&amp;",
+    "<": "&lt;",
+    ">": "&gt;",
+    '"': "&quot;",
+    "'": "&#39;"
+  })[char]);
 }
 
 function inlineFormat(text) {
@@ -246,7 +376,6 @@ function renderMarkdown(text) {
       html += "<li>" + inlineFormat(
         bullet ? bullet[1] : number[1]
       ) + "</li>";
-
     } else if (quote) {
       closeParagraph();
       closeList();
@@ -267,11 +396,10 @@ function renderMarkdown(text) {
 
 async function sendMessage() {
   const input = document.getElementById("message");
-  const chat = document.getElementById("chat");
   const button = document.getElementById("send");
 
   const message = input.value.trim();
-  if (!message) return;
+  if (!message || button.disabled) return;
 
   const userDiv = document.createElement("div");
   userDiv.className = "message user";
@@ -301,7 +429,9 @@ async function sendMessage() {
       throw new Error(data.error || "Request failed");
     }
 
-    answerDiv.innerHTML = renderMarkdown(data.answer || "No answer received.");
+    answerDiv.innerHTML = renderMarkdown(
+      data.answer || "No answer received."
+    );
 
   } catch (error) {
     answerDiv.textContent = "Error: " + error.message;
@@ -313,14 +443,34 @@ async function sendMessage() {
 
 document.getElementById("message").addEventListener(
   "keydown",
-  function(event) {
-    if (event.key === "Enter") {
-      sendMessage();
-    }
+  event => {
+    if (event.key === "Enter") sendMessage();
   }
 );
+
+// Mobile swipe support
+let touchStartX = 0;
+
+document.addEventListener("touchstart", event => {
+  touchStartX = event.touches[0].clientX;
+}, {passive: true});
+
+document.addEventListener("touchend", event => {
+  const endX = event.changedTouches[0].clientX;
+  const diff = endX - touchStartX;
+
+  if (touchStartX < 35 && diff > 90) {
+    openSidebar();
+  }
+
+  if (diff < -90) {
+    closeSidebar();
+  }
+}, {passive: true});
 
 </script>
 
 </body>
 </html>
+
+HTML
