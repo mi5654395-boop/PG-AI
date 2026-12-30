@@ -1,11 +1,18 @@
-
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
 <title>PG AI</title>
+
 <meta name="theme-color" content="#10121a">
+<meta name="description" content="PG AI - Your Personal AI Assistant">
+
+<!-- PG AI APP ICON -->
+<link rel="manifest" href="/manifest.json">
+<link rel="icon" type="image/png" sizes="192x192" href="/pg-ai-icon-192.png">
+<link rel="apple-touch-icon" href="/pg-ai-icon-192.png">
 
 <style>
 * { box-sizing: border-box; }
@@ -188,7 +195,6 @@ h1 {
   margin-top: 8px;
   min-height: 18px;
 }
-
 </style>
 </head>
 
@@ -258,8 +264,6 @@ const voiceStatus = document.getElementById("voiceStatus");
 
 let recognition = null;
 let listening = false;
-let voiceRequest = false;
-let speaking = false;
 
 function openSidebar() {
   document.getElementById("sidebar").classList.add("open");
@@ -415,12 +419,12 @@ function renderMarkdown(text) {
   return html;
 }
 
-// Speak PG AI answer
+// PG AI voice output
 
 function speakAnswer(text) {
 
   if (!("speechSynthesis" in window)) {
-    voiceStatus.textContent = "Voice output is not supported in this browser.";
+    voiceStatus.textContent = "Voice output is not supported.";
     return;
   }
 
@@ -439,17 +443,14 @@ function speakAnswer(text) {
   speech.pitch = 1;
 
   speech.onstart = () => {
-    speaking = true;
     voiceStatus.textContent = "🔊 PG AI is speaking...";
   };
 
   speech.onend = () => {
-    speaking = false;
     voiceStatus.textContent = "";
   };
 
   speech.onerror = () => {
-    speaking = false;
     voiceStatus.textContent = "Voice playback could not start.";
   };
 
@@ -460,8 +461,6 @@ function stopSpeaking() {
   if ("speechSynthesis" in window) {
     window.speechSynthesis.cancel();
   }
-
-  speaking = false;
 }
 
 // Microphone voice input
@@ -498,16 +497,12 @@ function startMic() {
 
   recognition.onresult = event => {
 
-    const spokenText =
-      event.results[0][0].transcript;
+    const spokenText = event.results[0][0].transcript;
 
     input.value = spokenText;
 
-    voiceRequest = true;
-
     voiceStatus.textContent = "Sending your voice message...";
 
-    // Automatically send voice message
     sendMessage(true);
   };
 
@@ -554,11 +549,9 @@ async function sendMessage(fromVoice = false) {
 
     const response = await fetch("/api/chat", {
       method: "POST",
-
       headers: {
         "Content-Type": "application/json"
       },
-
       body: JSON.stringify({ message })
     });
 
@@ -572,7 +565,6 @@ async function sendMessage(fromVoice = false) {
 
     answerDiv.innerHTML = renderMarkdown(answer);
 
-    // Speak only when the user used the microphone
     if (shouldSpeak) {
       speakAnswer(answer);
     }
@@ -590,7 +582,7 @@ async function sendMessage(fromVoice = false) {
   }
 }
 
-// Enter key sends normal text message
+// Enter key
 
 input.addEventListener("keydown", event => {
   if (event.key === "Enter") {
@@ -625,3 +617,4 @@ document.addEventListener("touchend", event => {
 
 </body>
 </html>
+
