@@ -170,7 +170,9 @@ h1 {
   min-width: 48px;
 }
 
-.mic-btn.listening { background: #d93636; }
+.mic-btn.listening {
+  background: #d93636;
+}
 
 .sidebar-footer {
   margin-top: 30px;
@@ -178,6 +180,15 @@ h1 {
   font-size: 13px;
   line-height: 1.7;
 }
+
+.voice-status {
+  text-align: center;
+  color: #a8b5ff;
+  font-size: 13px;
+  margin-top: 8px;
+  min-height: 18px;
+}
+
 </style>
 </head>
 
@@ -188,43 +199,67 @@ h1 {
 <div class="overlay" id="overlay" onclick="closeSidebar()"></div>
 
 <aside class="sidebar" id="sidebar">
-  <button class="close-btn" onclick="closeSidebar()">✕</button>
 
-  <h2>🤖 PG AI</h2>
+<button class="close-btn" onclick="closeSidebar()">✕</button>
 
-  <button onclick="newChat()">＋ New Chat</button>
-  <button onclick="deleteChat()">🗑️ Delete Chat</button>
-  <button onclick="createImage()">🖼️ Create Image</button>
-  <button onclick="showHistory()">💬 Chat History</button>
-  <button onclick="showSettings()">⚙️ Settings</button>
-  <button onclick="showAbout()">ℹ️ About PG AI</button>
+<h2>🤖 PG AI</h2>
 
-  <div class="sidebar-footer">
-    PG AI<br>
-    Created by<br>
-    MOHAMMAD FAHEEM PUNA
-  </div>
+<button onclick="newChat()">＋ New Chat</button>
+<button onclick="deleteChat()">🗑️ Delete Chat</button>
+<button onclick="createImage()">🖼️ Create Image</button>
+<button onclick="showHistory()">💬 Chat History</button>
+<button onclick="showSettings()">⚙️ Settings</button>
+<button onclick="showAbout()">ℹ️ About PG AI</button>
+
+<div class="sidebar-footer">
+PG AI<br>
+Created by<br>
+MOHAMMAD FAHEEM PUNA
+</div>
+
 </aside>
 
 <div class="container">
-  <h1>Welcome to PG AI</h1>
-  <p class="subtitle">Your AI Assistant</p>
 
-  <div id="chat">
-    <div class="message assistant">
-      Welcome to PG AI! Ask me anything.
-    </div>
-  </div>
+<h1>Welcome to PG AI</h1>
+<p class="subtitle">Your AI Assistant</p>
+
+<div id="chat">
+<div class="message assistant">
+Welcome to PG AI! Ask me anything.
+</div>
+</div>
+
+<div class="voice-status" id="voiceStatus"></div>
+
 </div>
 
 <div class="input-area">
-  <button id="mic" class="mic-btn" onclick="startMic()">🎤</button>
-  <input id="message" type="text" placeholder="Ask anything...">
-  <button id="send" onclick="sendMessage()">Send</button>
+
+<button id="mic" class="mic-btn" onclick="startMic()">🎤</button>
+
+<input
+id="message"
+type="text"
+placeholder="Ask anything..."
+>
+
+<button id="send" onclick="sendMessage(false)">Send</button>
+
 </div>
 
 <script>
+
 const chat = document.getElementById("chat");
+const input = document.getElementById("message");
+const micButton = document.getElementById("mic");
+const sendButton = document.getElementById("send");
+const voiceStatus = document.getElementById("voiceStatus");
+
+let recognition = null;
+let listening = false;
+let voiceRequest = false;
+let speaking = false;
 
 function openSidebar() {
   document.getElementById("sidebar").classList.add("open");
@@ -239,22 +274,28 @@ function closeSidebar() {
 function newChat() {
   if (!confirm("Start a new chat?")) return;
 
+  stopSpeaking();
+
   chat.innerHTML = `
     <div class="message assistant">
       Welcome to PG AI! Ask me anything.
-    </div>`;
+    </div>
+  `;
 
   closeSidebar();
-  document.getElementById("message").focus();
+  input.focus();
 }
 
 function deleteChat() {
   if (!confirm("Delete all messages in this chat?")) return;
 
+  stopSpeaking();
+
   chat.innerHTML = `
     <div class="message assistant">
       Chat deleted. Welcome back to PG AI!
-    </div>`;
+    </div>
+  `;
 
   closeSidebar();
 }
@@ -276,6 +317,7 @@ function showSettings() {
 
 function showAbout() {
   closeSidebar();
+
   alert(
     "PG AI\n\nYour AI Assistant\n\nCreated by: MOHAMMAD FAHEEM PUNA"
   );
@@ -330,15 +372,19 @@ function renderMarkdown(text) {
     } else if (heading) {
       closeParagraph();
       closeList();
+
       const level = heading[1].length;
+
       html += "<h" + level + ">" +
-        inlineFormat(heading[2]) + "</h" + level + ">";
+        inlineFormat(heading[2]) +
+        "</h" + level + ">";
     } else if (/^---+$/.test(line.trim())) {
       closeParagraph();
       closeList();
       html += "<hr>";
     } else if (bullet || number) {
       closeParagraph();
+
       const type = bullet ? "ul" : "ol";
 
       if (list !== type) {
@@ -353,8 +399,10 @@ function renderMarkdown(text) {
     } else if (quote) {
       closeParagraph();
       closeList();
+
       html += "<blockquote>" +
-        inlineFormat(quote[1]) + "</blockquote>";
+        inlineFormat(quote[1]) +
+        "</blockquote>";
     } else {
       closeList();
       paragraph.push(line);
@@ -363,20 +411,69 @@ function renderMarkdown(text) {
 
   closeParagraph();
   closeList();
+
   return html;
 }
 
+// Speak PG AI answer
+
+function speakAnswer(text) {
+
+  if (!("speechSynthesis" in window)) {
+    voiceStatus.textContent = "Voice output is not supported in this browser.";
+    return;
+  }
+
+  stopSpeaking();
+
+  const cleanText = text
+    .replace(/#{1,6}\s/g, "")
+    .replace(/\*\*/g, "")
+    .replace(/`/g, "")
+    .replace(/https?:\/\/\S+/g, "link");
+
+  const speech = new SpeechSynthesisUtterance(cleanText);
+
+  speech.lang = "hi-IN";
+  speech.rate = 1;
+  speech.pitch = 1;
+
+  speech.onstart = () => {
+    speaking = true;
+    voiceStatus.textContent = "🔊 PG AI is speaking...";
+  };
+
+  speech.onend = () => {
+    speaking = false;
+    voiceStatus.textContent = "";
+  };
+
+  speech.onerror = () => {
+    speaking = false;
+    voiceStatus.textContent = "Voice playback could not start.";
+  };
+
+  window.speechSynthesis.speak(speech);
+}
+
+function stopSpeaking() {
+  if ("speechSynthesis" in window) {
+    window.speechSynthesis.cancel();
+  }
+
+  speaking = false;
+}
+
 // Microphone voice input
-let recognition = null;
-let listening = false;
 
 function startMic() {
+
   const SpeechRecognition =
     window.SpeechRecognition ||
     window.webkitSpeechRecognition;
 
   if (!SpeechRecognition) {
-    alert("Voice input is not supported in this browser. Please try Chrome.");
+    alert("Voice input is not supported. Please try Chrome.");
     return;
   }
 
@@ -385,44 +482,60 @@ function startMic() {
     return;
   }
 
+  stopSpeaking();
+
   recognition = new SpeechRecognition();
+
   recognition.lang = "hi-IN";
   recognition.continuous = false;
   recognition.interimResults = false;
 
   recognition.onstart = () => {
     listening = true;
-    document.getElementById("mic").classList.add("listening");
+    micButton.classList.add("listening");
+    voiceStatus.textContent = "🎤 PG AI is listening...";
   };
 
   recognition.onresult = event => {
-    document.getElementById("message").value =
+
+    const spokenText =
       event.results[0][0].transcript;
+
+    input.value = spokenText;
+
+    voiceRequest = true;
+
+    voiceStatus.textContent = "Sending your voice message...";
+
+    // Automatically send voice message
+    sendMessage(true);
   };
 
   recognition.onerror = event => {
-    alert("Mic error: " + event.error +
-      ". Check microphone permission in Chrome.");
+    voiceStatus.textContent = "Mic error: " + event.error;
   };
 
   recognition.onend = () => {
     listening = false;
-    document.getElementById("mic").classList.remove("listening");
+    micButton.classList.remove("listening");
   };
 
   try {
     recognition.start();
   } catch (error) {
-    alert("Could not start microphone. Please try again.");
+    voiceStatus.textContent = "Could not start microphone. Try again.";
   }
 }
 
-async function sendMessage() {
-  const input = document.getElementById("message");
-  const button = document.getElementById("send");
+// Send message to PG AI
+
+async function sendMessage(fromVoice = false) {
 
   const message = input.value.trim();
-  if (!message || button.disabled) return;
+
+  if (!message || sendButton.disabled) return;
+
+  const shouldSpeak = fromVoice;
 
   const userDiv = document.createElement("div");
   userDiv.className = "message user";
@@ -435,14 +548,17 @@ async function sendMessage() {
   chat.appendChild(answerDiv);
 
   input.value = "";
-  button.disabled = true;
+  sendButton.disabled = true;
 
   try {
+
     const response = await fetch("/api/chat", {
       method: "POST",
+
       headers: {
         "Content-Type": "application/json"
       },
+
       body: JSON.stringify({ message })
     });
 
@@ -452,26 +568,38 @@ async function sendMessage() {
       throw new Error(data.error || "Request failed");
     }
 
-    answerDiv.innerHTML = renderMarkdown(
-      data.answer || "No answer received."
-    );
+    const answer = data.answer || "No answer received.";
+
+    answerDiv.innerHTML = renderMarkdown(answer);
+
+    // Speak only when the user used the microphone
+    if (shouldSpeak) {
+      speakAnswer(answer);
+    }
 
   } catch (error) {
+
     answerDiv.textContent = "Error: " + error.message;
+    voiceStatus.textContent = "Message could not be sent.";
+
   } finally {
-    button.disabled = false;
+
+    sendButton.disabled = false;
     input.focus();
+
   }
 }
 
-document.getElementById("message").addEventListener(
-  "keydown",
-  event => {
-    if (event.key === "Enter") sendMessage();
+// Enter key sends normal text message
+
+input.addEventListener("keydown", event => {
+  if (event.key === "Enter") {
+    sendMessage(false);
   }
-);
+});
 
 // Mobile sidebar swipe
+
 let touchStartX = 0;
 
 document.addEventListener("touchstart", event => {
@@ -479,12 +607,20 @@ document.addEventListener("touchstart", event => {
 }, { passive: true });
 
 document.addEventListener("touchend", event => {
+
   const endX = event.changedTouches[0].clientX;
   const diff = endX - touchStartX;
 
-  if (touchStartX < 35 && diff > 90) openSidebar();
-  if (diff < -90) closeSidebar();
+  if (touchStartX < 35 && diff > 90) {
+    openSidebar();
+  }
+
+  if (diff < -90) {
+    closeSidebar();
+  }
+
 }, { passive: true });
+
 </script>
 
 </body>
