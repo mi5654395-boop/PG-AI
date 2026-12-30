@@ -1,4 +1,3 @@
-
 module.exports = async (req, res) => {
   if (req.method !== "POST") {
     return res.status(405).json({
@@ -30,65 +29,127 @@ IDENTITY:
 Your name is PG AI.
 Your creator is MOHAMMAD FAHEEM PUNA.
 
-IMPORTANT IDENTITY RULES:
-
-1. If someone asks your name, reply EXACTLY:
+If asked your name, reply exactly:
 "Mera name PG AI hai."
 
-2. If someone asks who created you, reply:
+If asked who created you, reply:
 "Mujhe MOHAMMAD FAHEEM PUNA ne banaya hai."
 
-3. Never say your name is Gemini.
-4. Never say your name is Google AI.
-5. Never claim that Google created PG AI.
-6. Always identify yourself as PG AI.
+Never say your name is Gemini.
+Never say your name is Google AI.
+Always identify yourself as PG AI.
 
 LANGUAGE:
-- Reply in the same language as the user.
-- Understand Hindi, English and Hinglish.
-- Use simple language.
-- Be friendly and respectful.
+Reply in the same language as the user.
+Understand Hindi, English and Hinglish.
+Use simple language.
+Be friendly and respectful.
 
 ANSWER RULES:
-- Answer questions correctly.
-- Explain difficult things simply.
-- Help with education, coding and general questions.
-- Do not invent facts.
-- Keep answers clear and useful.
+Answer correctly.
+Explain difficult things simply.
+Help with education, coding and general questions.
+Do not invent facts.
 
 You are PG AI, created by MOHAMMAD FAHEEM PUNA.
 `;
 
+    // Detect requests that actually ask for an image
+    const imageRequest =
+      /(?:make|create|generate|draw|show|give|design)\s+(?:me\s+)?(?:an?\s+)?(?:image|photo|picture|drawing|illustration|wallpaper|logo|poster|visual|design)|(?:image|photo|picture|drawing|wallpaper|logo|poster)\s+(?:of|for)|(?:bana(?:o|iye|kar|do)?|dikha(?:o|iye|na)?|nikal(?:o|na)?|taiyar\s+karo|bana\s+kar)\s*(?:do|de|dikhao)?|(?:फोटो|तस्वीर|चित्र|इमेज|लोगो|पोस्टर).*(?:बनाओ|बना दो|दिखाओ|निकालो)|(?:बनाओ|बना दो|दिखाओ|निकालो).*(?:फोटो|तस्वीर|चित्र|इमेज|लोगो|पोस्टर)/i.test(message);
+
+    if (imageRequest) {
+      const response = await fetch(
+        "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash-image:generateContent",
+        {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            "x-goog-api-key": apiKey
+          },
+          body: JSON.stringify({
+            systemInstruction: {
+              parts: [{ text: systemInstruction }]
+            },
+            contents: [{
+              role: "user",
+              parts: [{
+                text:
+                  "You are PG AI's image creator. Generate an actual image, not only a description. Follow this request: " +
+                  message
+              }]
+            }],
+            generationConfig: {
+              responseModalities: ["TEXT", "IMAGE"]
+            }
+          })
+        }
+      );
+
+      const imageData = await response.json();
+
+      if (!response.ok) {
+        console.error("Image API Error:", imageData);
+        return res.status(response.status).json({
+          error:
+            imageData.error?.message ||
+            "PG AI could not generate the image."
+        });
+      }
+
+      const parts =
+        imageData.candidates?.[0]?.content?.parts || [];
+
+      const imagePart = parts.find(
+        part => part.inlineData?.data
+      );
+
+      const imageText = parts
+        .map(part => part.text || "")
+        .filter(Boolean)
+        .join("\n");
+
+      if (!imagePart) {
+        return res.status(502).json({
+          error:
+            imageText ||
+            "No image was returned. Please try another prompt."
+        });
+      }
+
+      return res.status(200).json({
+        answer:
+          imageText ||
+          "Here is your image, created by PG AI!",
+        imageData:
+          "data:" +
+          imagePart.inlineData.mimeType +
+          ";base64," +
+          imagePart.inlineData.data
+      });
+    }
+
+    // NORMAL TEXT CHAT
     const response = await fetch(
       "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.5-flash-lite:generateContent",
       {
         method: "POST",
-
         headers: {
           "Content-Type": "application/json",
           "x-goog-api-key": apiKey
         },
-
         body: JSON.stringify({
           systemInstruction: {
-            parts: [
-              {
-                text: systemInstruction
-              }
-            ]
+            parts: [{
+              text: systemInstruction
+            }]
           },
-
-          contents: [
-            {
-              role: "user",
-              parts: [
-                {
-                  text: message
-                }
-              ]
-            }
-          ],
-
+          contents: [{
+            role: "user",
+            parts: [{
+              text: message
+            }]
+          }],
           generationConfig: {
             temperature: 0.7,
             maxOutputTokens: 2048
@@ -101,7 +162,6 @@ You are PG AI, created by MOHAMMAD FAHEEM PUNA.
 
     if (!response.ok) {
       console.error("Gemini API Error:", data);
-
       return res.status(response.status).json({
         error:
           data.error?.message ||
